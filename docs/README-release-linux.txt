@@ -72,6 +72,8 @@ under Wayland. A real graphics card, a real controller, HDR and heard sound are 
 
 CREDITS AND LICENCES
 
+This program is under the MIT licence (LICENSE). That does not cover the game.
+
 Built on Xbox XBE Recomp by TGP482: https://github.com/TGP482/XboxXBE-Recomp (compiler/LICENSE).
 The libraries built into the program are listed in compiler/THIRD_PARTY.txt. When the compiler
 folder holds Clang and LLD, they are from the LLVM project (compiler/llvm/LLVM-LICENSE.txt).

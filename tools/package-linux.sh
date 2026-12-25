@@ -43,6 +43,7 @@ cp "$root/sdk/THIRD_PARTY.txt" "$root/sdk/LICENSE" "$stage/compiler/"
 cp "$root/docs/README-release-linux.txt" "$stage/README.txt"
 # RecompLauncher reads this from the top of the archive, beside the executable: it must be in every release
 cp "$root/recomplauncher.json" "$stage/"
+cp "$root/LICENSE" "$stage/"
 
 if [ -n "$llvm" ]; then
     mkdir -p "$stage/compiler/llvm/bin" "$stage/compiler/llvm/lib"

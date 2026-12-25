@@ -114,6 +114,8 @@ Install clang, lld, cmake (3.25 or newer), ninja, git and the development packag
 
 ## Credits
 
-- [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp), the recompiler and runtime in `sdk/`, with changes for this game marked `local change (SWAT port)`. Its licence is in [sdk/LICENSE](sdk/LICENSE), the libraries it uses in [sdk/THIRD_PARTY.txt](sdk/THIRD_PARTY.txt).
+- [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp), the recompiler and runtime in `sdk/`, with changes for this game marked `local change (SWAT port)`.
 
-The game belongs to its owners.
+## Licence
+
+MIT, see [LICENSE](LICENSE). The SDK in `sdk/` has its own MIT licence, [sdk/LICENSE](sdk/LICENSE), and the libraries it uses are listed in [sdk/THIRD_PARTY.txt](sdk/THIRD_PARTY.txt). None of this covers the game, which belongs to its owners.
