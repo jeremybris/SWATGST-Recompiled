@@ -1,5 +1,7 @@
 # SWAT: Global Strike Team - XBE Recomp
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 An unofficial native PC port of the original Xbox version of SWAT: Global Strike Team (USA), made by static recompilation with the [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp) tool.
 
 > [!NOTE]
@@ -23,6 +25,11 @@ Saves, logs and settings are written beside the exe (`hdd`, `logs`, `settings.to
 ### With RecompLauncher
 
 The release archives carry a `recomplauncher.json`, so [RecompLauncher](https://recomplauncher.com) can ask for your disc image, translate the game's code and show the settings. It was checked against the launcher's schema, not in the launcher itself.
+
+### Requirements
+
+- Windows 10 64-bit, or 64-bit x86 Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36, SteamOS 3)
+- A graphics card with support for Direct3D 12, Direct3D 11 or Vulkan 1.3 (Vulkan 1.3 on Linux)
 
 ### Linux
 
