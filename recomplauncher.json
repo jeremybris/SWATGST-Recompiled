@@ -1,0 +1,691 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "SWAT: Global Strike Team (Xbox) - Recompiled",
+  "repo": "jeremybris/SWATGST-Recompiled",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc image (.iso) of SWAT: Global Strike Team (USA) for the original Xbox, or a folder of its files with swat.xbe and default.xbe",
+      "help": "Made from your own disc. A full disc dump and a game-partition image (XISO) both work. Other releases are not supported.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "xdvdfs": "swat.xbe",
+        "file": "swat.xbe"
+      }
+    }
+  ],
+  "start": {
+    "program": [
+      "SWATGST.exe",
+      "SWATGST"
+    ],
+    "args": [
+      "--game={input:game}"
+    ]
+  },
+  "prepare": {
+    "program": [
+      "SWATGST.exe",
+      "SWATGST"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
+    "label": "Translating the game's code from your disc for this PC",
+    "done": [
+      "{data}/build/SWATGST_built.txt",
+      "{data}/build/SWATGST_Videos_built.txt"
+    ]
+  },
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "d3d11": "11_0"
+      }
+    },
+    "linux": {
+      "glibc": "2.35",
+      "graphics": {
+        "vulkan": "1.3"
+      }
+    },
+    "minimum": {
+      "os": "Windows 10 64-bit",
+      "gpu": "Support for Direct3D 12, Direct3D 11 or Vulkan 1.3"
+    }
+  },
+  "saves": [
+    "{data}/hdd/E/UDATA",
+    "{data}/hdd/E/TDATA"
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [
+        {
+          "path": "{data}/settings.toml"
+        }
+      ]
+    }
+  ],
+  "looks": {
+    "graphics_key": "renderer",
+    "in": "main"
+  },
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}/hdd/E/UDATA"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/logs"
+      }
+    ],
+    "cache": [
+      {
+        "path": "{data}/cache"
+      }
+    ],
+    "mods": [
+      {
+        "path": "{data}/textures/replacement"
+      }
+    ]
+  },
+  "exit_codes": {
+    "2": "It couldn't find your copy of the game, or the copy is a different release. Pick it again on the game's page."
+  },
+  "settings": [
+    {
+      "id": "display_mode",
+      "label": "Display mode",
+      "group": "Display",
+      "help": "Borderless always fills the desktop. Fullscreen and Windowed use Resolution.",
+      "choices": [
+        {
+          "label": "Borderless",
+          "set": {
+            "display_mode": "'borderless'"
+          }
+        },
+        {
+          "label": "Fullscreen",
+          "set": {
+            "display_mode": "'fullscreen'"
+          }
+        },
+        {
+          "label": "Windowed",
+          "set": {
+            "display_mode": "'windowed'"
+          }
+        }
+      ],
+      "defaults": {
+        "display_mode": "'borderless'"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Display",
+      "help": "The size of the window or of the full screen mode. Pick one your screen can show.",
+      "choices": [
+        {
+          "label": "Desktop",
+          "set": {
+            "width": "0",
+            "height": "0"
+          }
+        },
+        {
+          "label": "1280 x 720",
+          "set": {
+            "width": "1280",
+            "height": "720"
+          }
+        },
+        {
+          "label": "1920 x 1080",
+          "set": {
+            "width": "1920",
+            "height": "1080"
+          }
+        },
+        {
+          "label": "2560 x 1440",
+          "set": {
+            "width": "2560",
+            "height": "1440"
+          }
+        },
+        {
+          "label": "3840 x 2160",
+          "set": {
+            "width": "3840",
+            "height": "2160"
+          }
+        }
+      ],
+      "defaults": {
+        "width": "0",
+        "height": "0"
+      }
+    },
+    {
+      "id": "widescreen",
+      "label": "Widescreen",
+      "group": "Display",
+      "help": "The game's own 16:9 mode: a wider view, with the HUD stretched as on the console. Automatic turns it on when the picture is wide.",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "widescreen": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "widescreen": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "widescreen": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "widescreen": "0"
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "Vertical sync",
+      "group": "Display",
+      "help": "Waits for the screen's refresh, so the picture never tears.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "vsync": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "vsync": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "vsync": "true"
+      }
+    },
+    {
+      "id": "fps_cap",
+      "label": "Max frame rate",
+      "group": "Display",
+      "help": "A limit for the picture. The game itself runs at 30, or at 60 with its own setting.",
+      "choices": [
+        {
+          "label": "30",
+          "set": {
+            "fps_cap": "30"
+          }
+        },
+        {
+          "label": "60",
+          "set": {
+            "fps_cap": "60"
+          }
+        },
+        {
+          "label": "120",
+          "set": {
+            "fps_cap": "120"
+          }
+        },
+        {
+          "label": "144",
+          "set": {
+            "fps_cap": "144"
+          }
+        },
+        {
+          "label": "Monitor refresh rate",
+          "set": {
+            "fps_cap": "1"
+          }
+        },
+        {
+          "label": "Unlimited",
+          "set": {
+            "fps_cap": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "fps_cap": "60"
+      }
+    },
+    {
+      "id": "hdr_output",
+      "label": "HDR output",
+      "group": "Display",
+      "help": "Brighter highlights on a screen with HDR turned on in the system's settings. Changes nothing on other screens.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hdr_output": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hdr_output": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hdr_output": "true"
+      }
+    },
+    {
+      "id": "colour_blind",
+      "label": "Colour blind mode",
+      "group": "Display",
+      "help": "Adjusts the colours of the whole picture.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "colour_blind": "0"
+          }
+        },
+        {
+          "label": "Protanopia",
+          "set": {
+            "colour_blind": "1"
+          }
+        },
+        {
+          "label": "Deuteranopia",
+          "set": {
+            "colour_blind": "2"
+          }
+        },
+        {
+          "label": "Tritanopia",
+          "set": {
+            "colour_blind": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "colour_blind": "0"
+      }
+    },
+    {
+      "id": "render_percent",
+      "label": "Render resolution",
+      "group": "Graphics",
+      "help": "Percent of the output's height. Below 100 is faster and softer, above 100 is sharper and slower.",
+      "slider": {
+        "key": "render_percent",
+        "min": 20,
+        "max": 200,
+        "step": 5,
+        "format": "%.0f"
+      },
+      "defaults": {
+        "render_percent": "100"
+      }
+    },
+    {
+      "id": "msaa",
+      "label": "Antialiasing (MSAA)",
+      "group": "Graphics",
+      "help": "Smooths jagged edges.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "msaa": "0"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "msaa": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "msaa": "4"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "msaa": "8"
+          }
+        }
+      ],
+      "defaults": {
+        "msaa": "0"
+      }
+    },
+    {
+      "id": "anisotropic",
+      "label": "Anisotropic filtering",
+      "group": "Graphics",
+      "help": "Keeps floors and walls sharp at shallow angles.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "anisotropic_filtering": "0"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "anisotropic_filtering": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "anisotropic_filtering": "4"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "anisotropic_filtering": "8"
+          }
+        },
+        {
+          "label": "16x",
+          "set": {
+            "anisotropic_filtering": "16"
+          }
+        }
+      ],
+      "defaults": {
+        "anisotropic_filtering": "0"
+      }
+    },
+    {
+      "id": "custom_textures",
+      "label": "Texture packs",
+      "group": "Graphics",
+      "help": "Uses the .dds and .png images in the textures folder in place of the game's own.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "custom_textures": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "custom_textures": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "custom_textures": "true"
+      }
+    },
+    {
+      "id": "skip_intro",
+      "label": "Skip intro videos",
+      "group": "Game",
+      "help": "Leaves out the logos and the intro video.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "skip_intro": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "skip_intro": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "skip_intro": "true"
+      }
+    },
+    {
+      "id": "frame_rate_60",
+      "label": "60 fps",
+      "group": "Game",
+      "help": "The original runs at 30. Scripted scenes and physics are not checked at 60.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "frame_rate_60": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "frame_rate_60": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "frame_rate_60": "false"
+      }
+    },
+    {
+      "id": "audio_output",
+      "label": "Audio mode",
+      "group": "Game",
+      "help": "Automatic picks what your speakers can play.",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "audio_output": "0"
+          }
+        },
+        {
+          "label": "Mono",
+          "set": {
+            "audio_output": "3"
+          }
+        },
+        {
+          "label": "Stereo",
+          "set": {
+            "audio_output": "1"
+          }
+        },
+        {
+          "label": "Surround",
+          "set": {
+            "audio_output": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "audio_output": "0"
+      }
+    },
+    {
+      "id": "pause_on_focus_loss",
+      "label": "Pause in the background",
+      "group": "Game",
+      "help": "The game and its sound stop while another window is in front.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "pause_on_focus_loss": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "pause_on_focus_loss": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "pause_on_focus_loss": "true"
+      }
+    },
+    {
+      "id": "mouse_sensitivity",
+      "label": "Mouse sensitivity",
+      "group": "Controls",
+      "help": "In percent.",
+      "slider": {
+        "key": "mouse_sensitivity",
+        "min": 10,
+        "max": 500,
+        "step": 10,
+        "format": "%.0f"
+      },
+      "defaults": {
+        "mouse_sensitivity": "100"
+      }
+    },
+    {
+      "id": "mouse_invert_y",
+      "label": "Invert mouse",
+      "group": "Controls",
+      "help": "Moving the mouse up looks down.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "mouse_invert_y": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "mouse_invert_y": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "mouse_invert_y": "false"
+      }
+    },
+    {
+      "id": "renderer",
+      "label": "Renderer",
+      "group": "Advanced",
+      "help": "What draws the picture. One that fails to start gives way to another. Linux always uses Vulkan.",
+      "choices": [
+        {
+          "label": "DirectX 12",
+          "set": {
+            "renderer": "'d3d12'"
+          }
+        },
+        {
+          "label": "DirectX 11",
+          "set": {
+            "renderer": "'d3d11'"
+          }
+        },
+        {
+          "label": "Vulkan",
+          "set": {
+            "renderer": "'vulkan'"
+          }
+        }
+      ],
+      "defaults": {
+        "renderer": "'d3d12'"
+      }
+    },
+    {
+      "id": "dump_textures",
+      "label": "Texture dumping",
+      "group": "Advanced",
+      "help": "Saves every texture the game uses into the textures folder, for making texture packs.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "dump_textures": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "dump_textures": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "dump_textures": "false"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "Advanced",
+      "advanced": true
+    }
+  ],
+  "actions": [
+    {
+      "id": "mods",
+      "label": "Open Mods Folder",
+      "help": "Texture packs go here: .dds or .png images that replace the game's own.",
+      "open": "mods"
+    },
+    {
+      "id": "saves",
+      "label": "Open Saves Folder",
+      "help": "Your save games.",
+      "open": "saves"
+    },
+    {
+      "id": "logs",
+      "label": "Open Logs Folder",
+      "help": "The log of the last run, to attach to a problem report.",
+      "open": "logs"
+    },
+    {
+      "id": "shaders",
+      "label": "Clear Shader Cache",
+      "help": "Only helps if the picture looks wrong after an update. It is built again as you play.",
+      "clear": "cache/shaders"
+    }
+  ]
+}
