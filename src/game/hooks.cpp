@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "common/cheats.h"
 #include "common/mouse.h"
 #include "core/log.h"
 #include "xdk/d3d8.h"
@@ -69,6 +70,7 @@ extern bool g_swat_60fps;
 
 void SwatFrameWait(X86Context& ctx, uint8_t*) {
     constexpr uint32_t kBlanks = 0x18;
+    cheats::Frame();
     static uint32_t games = 0;  // the game's own count while ours stands in for it; it sets one now and then
     const uint32_t now = kernel::R32(ctx.esi + kBlanks);
     if (g_swat_60fps && now > 1) games = now, kernel::W32(ctx.esi + kBlanks, 1);

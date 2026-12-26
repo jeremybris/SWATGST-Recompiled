@@ -3,6 +3,7 @@
 
 #include "app/app.h"
 #include "app/panel.h"
+#include "common/cheats.h"
 #include "common/mouse.h"
 #include "kernel/kernel.h"
 
@@ -50,9 +51,21 @@ static void RestoreGameRows() {
     g_swat_skip_intro = true;
 }
 
+// the game's cheats, see common/cheats.h
+static void CheatRows() {
+    app::panel::Section("CHEATS");  // src/game/recomp_menu.cpp makes a page of its own of it
+    FlagRow("INVINCIBILITY", cheats::invincible);
+    FlagRow("INFINITE AMMO", cheats::infinite_ammo);
+    FlagRow("AUTOMATIC FIRE", cheats::automatic_fire);
+    FlagRow("UNLOCK ALL MISSIONS", cheats::all_missions);
+    FlagRow("UNLOCK ACTION MOVIES", cheats::action_movies);
+    FlagRow("EXTRA UPGRADE POINTS", cheats::upgrade_points);
+}
+
 static void Init() {
     app::panel::AddRows({"RESOLUTION", WidescreenRow, [] { app::g_widescreen = 0; }});
     app::panel::AddRows({"AUDIO MODE", GameRows, RestoreGameRows});
+    app::panel::AddRows({"DUMP FORMAT", CheatRows, cheats::AllOff});
 }
 
 // what the runtime asks of the game; strings must be set, hooks may stay null
@@ -69,7 +82,10 @@ const app::GameInfo app::kGame = {
     .images = {{"swat.xbe", "SWATGST"}, {"default.xbe", "SWATGST_Videos"}},
     .options = {{"mouse_sensitivity", nullptr, &mouse::sensitivity}, {"mouse_invert_y", &mouse::invert_y, nullptr},
                 {"frame_rate_60", &g_swat_60fps, nullptr}, {"skip_intro", &g_swat_skip_intro, nullptr},
-                {"widescreen", nullptr, &app::g_widescreen}},
+                {"widescreen", nullptr, &app::g_widescreen},
+                {"cheat_invincible", &cheats::invincible, nullptr}, {"cheat_infinite_ammo", &cheats::infinite_ammo, nullptr},
+                {"cheat_automatic_fire", &cheats::automatic_fire, nullptr}, {"cheat_all_missions", &cheats::all_missions, nullptr},
+                {"cheat_action_movies", &cheats::action_movies, nullptr}, {"cheat_upgrade_points", &cheats::upgrade_points, nullptr}},
     .load = nullptr,
     .save = nullptr,
     .init = Init,

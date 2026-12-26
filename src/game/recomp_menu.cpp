@@ -1,7 +1,8 @@
 // The Recomp page: the settings of the F10 panel in the game's own Options menus, drawn with the game's own functions.
 // The main menu and the pause menu are two systems, so the page has a front for each: a screen object of its own for the
 // main menu, a state of its own for the pause menu. Both show one section of the settings at a time; the first row, PAGE,
-// goes through the sections. At the end of the file is QUIT TO DESKTOP, for the same two menus.
+// goes through the sections. The CHEATS page is the same page with the one section of cheats and no PAGE row. At the end of
+// the file is QUIT TO DESKTOP, for the same two menus.
 #include <algorithm>
 #include <bit>
 #include <cstring>
@@ -31,7 +32,7 @@ uint32_t Bits(float f) { return std::bit_cast<uint32_t>(f); }
 // The game draws a text by the hash of its name. Hashes from kTextBase up are ours: 16-bit strings in kTextSlots slots
 constexpr uint32_t kTextBase = 0xFEED0000, kTextSlots = 64, kTextLength = 256;
 constexpr uint32_t kTextPtr = 0x2EBBB4;  // the game's text object
-enum Slot : uint32_t { kSlotEntry, kSlotTitle, kSlotSection, kSlotHelp, kSlotLabels, kSlotValues = kSlotLabels + 24, kSlotQuit = kSlotValues + 24, kSlotQuestion, kSlotNo, kSlotYes };
+enum Slot : uint32_t { kSlotEntry, kSlotTitle, kSlotSection, kSlotHelp, kSlotLabels, kSlotValues = kSlotLabels + 24, kSlotQuit = kSlotValues + 24, kSlotQuestion, kSlotNo, kSlotYes, kSlotCheats };
 
 uint32_t TextBlock() {
     static const uint32_t block = mem::AllocSystem(kTextSlots * kTextLength * 2);
@@ -93,6 +94,12 @@ constexpr Shown kShown[] = {
     {"TEXTURE REPLACEMENT", nullptr, "USES THE IMAGES IN TEXTURES/REPLACEMENT"},
     {"TEXTURE DUMPING", nullptr, "SAVES THE GAME'S TEXTURES TO TEXTURES/DUMPS"},
     {"DUMP FORMAT", nullptr, "THE FILE TYPE OF THE SAVED TEXTURES"},
+    {"INVINCIBILITY", nullptr, "YOU TAKE NO DAMAGE. YOUR TEAM STILL DOES"},
+    {"INFINITE AMMO", nullptr, "THE MAGAZINE IS ALWAYS FULL"},
+    {"AUTOMATIC FIRE", nullptr, "FOR THE TRANQUILIZER, SHOTGUN AND SNIPER RIFLE"},
+    {"UNLOCK ALL MISSIONS", nullptr, "EVERY MISSION CAN BE PICKED IN SELECT MISSION"},
+    {"UNLOCK ACTION MOVIES", nullptr, "THE THREE MOVIES IN EXTRAS"},
+    {"EXTRA UPGRADE POINTS", nullptr, "ALWAYS 10 POINTS FOR WEAPONS. YOU KEEP WHAT YOU BUY"},
 };
 
 const Shown* Find(const std::string& label) {
@@ -103,17 +110,23 @@ const Shown* Find(const std::string& label) {
 
 constexpr uint32_t kMaxRows = 11;  // PAGE and ten settings are what fits above the help line
 
+constexpr char kCheatSection[] = "CHEATS";  // src/common/game_info.cpp
+
 struct Page {
+    bool cheats = false;                         // the CHEATS page, not the RECOMP page
     std::vector<app::panel::MenuRow> all, rows;  // every setting, and those of the section shown
     std::vector<std::string> sections;           // a section with more than fits counts again
     uint32_t section = 0;
     uint32_t age = 0;
 
-    uint32_t Count() const { return uint32_t(rows.size()) + 1; }
+    uint32_t Head() const { return cheats ? 0 : 1; }  // the rows above the settings: PAGE
+    uint32_t Count() const { return uint32_t(rows.size()) + Head(); }
+    const app::panel::MenuRow* Row(uint32_t row) const { return row >= Head() && row < Count() ? &rows[row - Head()] : nullptr; }
 
     void Read() {
         age = 0;
         all = app::panel::SettingsRows();
+        std::erase_if(all, [this](const auto& r) { return (r.section == kCheatSection) != cheats; });
         sections.clear();
         for (const auto& r : all)
             if (sections.empty() || sections.back() != r.section) sections.push_back(r.section);
@@ -121,13 +134,13 @@ struct Page {
         rows.clear();
         for (const auto& r : all)
             if (!sections.empty() && r.section == sections[section] && Count() < kMaxRows) rows.push_back(r);
-        SetText(kSlotSection, sections.empty() ? "" : sections[section]);
-        SetText(kSlotLabels, "PAGE");
-        SetText(kSlotValues, sections.empty() ? "" : sections[section] + "  " + std::to_string(section + 1) + "/" + std::to_string(sections.size()));
+        SetText(kSlotSection, cheats ? "CHEAT CODES" : sections.empty() ? "" : sections[section]);
+        if (!cheats) SetText(kSlotLabels, "PAGE");
+        if (!cheats) SetText(kSlotValues, sections.empty() ? "" : sections[section] + "  " + std::to_string(section + 1) + "/" + std::to_string(sections.size()));
         for (uint32_t i = 0; i < rows.size(); i++) {
             const Shown* s = Find(rows[i].label);
-            SetText(kSlotLabels + 1 + i, s && s->text ? s->text : rows[i].label);
-            SetText(kSlotValues + 1 + i, rows[i].value);
+            SetText(kSlotLabels + Head() + i, s && s->text ? s->text : rows[i].label);
+            SetText(kSlotValues + Head() + i, rows[i].value);
         }
     }
 
@@ -136,20 +149,24 @@ struct Page {
         if (++age >= 30) Read();
     }
 
-    void Open();
+    void Open(bool cheat_page);
 
-    bool Steps(uint32_t row) const { return !row || (row <= rows.size() && rows[row - 1].value != "NOT SUPPORTED"); }
+    bool Steps(uint32_t row) const {
+        const auto* r = Row(row);
+        return row < Head() || (r && r->value != "NOT SUPPORTED");
+    }
 
     void Step(uint32_t row, int step) {
         if (!Steps(row)) return;
-        if (!row) section = uint32_t(app::panel::Wrap(int(section), step, int(std::max<size_t>(sections.size(), 1))));
-        else app::panel::StepSettingsRow(rows[row - 1].label, step);
+        if (row < Head()) section = uint32_t(app::panel::Wrap(int(section), step, int(std::max<size_t>(sections.size(), 1))));
+        else app::panel::StepSettingsRow(Row(row)->label, step);
         Read();
     }
 
     uint32_t Help(uint32_t row) const {
-        const Shown* s = row && row <= rows.size() ? Find(rows[row - 1].label) : nullptr;
-        return SetText(kSlotHelp, row ? (s ? s->help : "") : "LEFT AND RIGHT SHOW THE OTHER SETTINGS");
+        const auto* r = Row(row);
+        const Shown* s = r ? Find(r->label) : nullptr;
+        return SetText(kSlotHelp, row >= Head() ? (s ? s->help : "") : "LEFT AND RIGHT SHOW THE OTHER SETTINGS");
     }
 
     void Revert();
@@ -167,10 +184,11 @@ std::vector<uint32_t> GameOptions() {
     return now;
 }
 
-void Page::Open() {
+void Page::Open(bool cheat_page) {
+    cheats = cheat_page;
     section = 0;
     g_before = {app::Get(), GameOptions()};
-    SetText(kSlotTitle, "RECOMP");
+    SetText(kSlotTitle, cheats ? "CHEATS" : "RECOMP");
     Read();
 }
 
@@ -271,6 +289,11 @@ uint32_t EntryId() {
     return id;
 }
 
+uint32_t CheatsEntryId() {
+    static const uint32_t id = RowId(SetText(kSlotCheats, "CHEATS"));
+    return id;
+}
+
 uint32_t NoId() {
     static const uint32_t id = RowId(kTextBase + kSlotNo);
     return id;
@@ -287,9 +310,9 @@ void ScreenId(X86Context& ctx, uint8_t*) { kernel::Return(ctx, kPageId, 0); }
 
 void ScreenEnter(X86Context& ctx, uint8_t*) {
     const uint32_t screen = ctx.ecx;
-    g_page.Open();
+    g_page.Open(g_page.cheats);
     kernel::g_base[kSavedSelection + kPageId] = 0xFF;
-    W32(screen + kSelected, 1);
+    W32(screen + kSelected, g_page.Head());
     W32(screen + kCount, g_page.Count());
     kernel::Return(ctx, 0, 0);
 }
@@ -387,17 +410,19 @@ uint32_t MakeScreen(X86Context& ctx, uint32_t constructor, uint32_t size) {
 // 0xC2EDF in 0xC2E90, the change of screen: eax = the next screen's id. True: eax = the screen made here
 bool SwatNextScreen(X86Context& ctx, uint8_t*) {
     if (ctx.eax == kOptionsId) {
-        // the game's list with a row more behind its four
+        // the game's list with two rows more behind its four
         uint32_t screen = MakeScreen(ctx, 0xE1FB0, 0xF0);
         if (!screen) return false;
         W32(screen + 0xE0, EntryId());
-        W32(screen + 0x14, 5);
+        W32(screen + 0xE4, CheatsEntryId());
+        W32(screen + 0x14, 6);
         G<float>(screen + kY) = 288;
-        G<float>(screen + kRowHeight) = 24;
+        G<float>(screen + kRowHeight) = 20;
         ctx.eax = screen;
         return true;
     }
-    if (ctx.eax == EntryId() || ctx.eax == kPageId) {
+    if (ctx.eax == EntryId() || ctx.eax == CheatsEntryId() || ctx.eax == kPageId) {
+        if (ctx.eax != kPageId) g_page.cheats = ctx.eax == CheatsEntryId();
         uint32_t screen = MakeScreen(ctx, 0xE22C0, 0xF0);  // as AUDIO / VIDEO
         if (!screen) return false;
         W32(screen, ScreenTable());
@@ -464,18 +489,19 @@ X86_FUNC(sub_000E4CF0) {
 namespace {
 
 constexpr uint32_t kHud = 0x2E31B4, kNameOptions = 0x2BEDF4;
-constexpr uint32_t kRecord = 8, kStateX = 0x18, kNext = 0x34, kStateSize = 0x40;
+constexpr uint32_t kRecord = 8, kStateX = 0x18, kNext = 0x34, kCheats = 0x38, kStateSize = 0x40;
 constexpr uint32_t kRowSize = 0x20;
 enum Button : uint32_t { kButtonBack = 1, kButtonRevert = 2, kButtonUp = 4, kButtonDown = 5, kButtonLeft = 6, kButtonRight = 7 };
 
-uint32_t PageName() {
-    static const uint32_t at = [] {
-        constexpr char kName[] = "recompOptions";
-        uint32_t p = mem::AllocSystem(sizeof(kName));
-        std::memcpy(kernel::HostPtr(p), kName, sizeof(kName));
-        return p;
-    }();
+uint32_t Name(const char* name) {
+    const uint32_t size = uint32_t(std::strlen(name)) + 1, at = mem::AllocSystem(size);
+    std::memcpy(kernel::HostPtr(at), name, size);
     return at;
+}
+
+uint32_t PageName(bool cheats) {
+    static const uint32_t recomp = Name("recompOptions"), cheat = Name("cheatOptions");
+    return cheats ? cheat : recomp;
 }
 
 // {type, label, texts of the values, the value, its largest, its least, ...}: type 1 is a byte that picks a text
@@ -500,8 +526,8 @@ void FillRecord(uint32_t state) {
 
 void StateEnter(X86Context& ctx, uint8_t*) {
     const uint32_t state = ctx.ecx;
-    g_page.Open();
-    W32(state + 4, 1);
+    g_page.Open(R32(state + kCheats));
+    W32(state + 4, g_page.Head());
     W32(state + kNext, 0);
     FillRecord(state);
     kernel::Return(ctx, 0, 0);
@@ -568,19 +594,22 @@ uint32_t StateTable() {
 
 }  // namespace
 
-// Makes the pause menu's "options" state, in each of the three places that fill a machine (esi) with its states. The page's
-// state goes in with it
+// Makes the pause menu's "options" state, in each of the three places that fill a machine (esi) with its states. The states
+// of the two pages go in with it
 X86_EXTERN_FUNC(__imp__sub_0008ED20);
 X86_FUNC(sub_0008ED20) {
     __imp__sub_0008ED20(ctx, base);
     const uint32_t options = ctx.eax, machine = ctx.esi;
-    if (uint32_t state = CallGuest(ctx, kNew, {kStateSize})) {
+    for (const bool cheats : {false, true}) {
+        const uint32_t state = CallGuest(ctx, kNew, {kStateSize});
+        if (!state) break;
         std::memset(kernel::HostPtr(state), 0, kStateSize);
         W32(state, StateTable());
+        W32(state + kCheats, cheats);
         const float box[] = {48, 100, 544, 256};  // x, y, width, where the values start
         for (uint32_t i = 0; i < std::size(box); i++) G<float>(state + kStateX + i * 4) = box[i];
         static const uint32_t pair = mem::AllocSystem(8);
-        W32(pair, PageName());
+        W32(pair, PageName(cheats));
         W32(pair + 4, state);
         ctx.ecx = machine;
         CallGuest(ctx, R32(R32(machine) + 4), {pair});
@@ -588,30 +617,30 @@ X86_FUNC(sub_0008ED20) {
     ctx.eax = options;
 }
 
-// 0x8D665 in 0x8D650, the drawing of the pause menu's Options (ecx = the state): its list, one row longer
+// 0x8D665 in 0x8D650, the drawing of the pause menu's Options (ecx = the state): its list, two rows longer
 void SwatPauseOptions(X86Context& ctx, uint8_t*) {
     static const uint32_t list = [] {
-        uint32_t at = mem::AllocSystem(12);
+        uint32_t at = mem::AllocSystem(16);
         W32(at, R32(0x291A5C));
         W32(at + 4, R32(0x291A60));
         W32(at + 8, SetText(kSlotEntry, "RECOMP"));
+        W32(at + 12, SetText(kSlotCheats, "CHEATS"));
         return at;
     }();
     W32(ctx.ecx + 0x10, list);
-    W32(ctx.ecx + 0xC, 3);
+    W32(ctx.ecx + 0xC, 4);
 }
 
 // 0x8D959 in 0x8D6C0, down: eax = the new row, past what the game takes for the last
 bool SwatPauseDown(X86Context& ctx, uint8_t*) {
-    if (ctx.eax >= 3) W32(ctx.edi + 4, 2);
-    else W32(ctx.edi + 4, ctx.eax);
+    W32(ctx.edi + 4, std::min(ctx.eax, 3u));
     return true;
 }
 
 // 0x8DA33 in 0x8D6C0, a row picked: eax = the row, edi = the state
 bool SwatPausePick(X86Context& ctx, uint8_t*) {
-    if (ctx.eax != 2) return false;
-    W32(ctx.edi + 0x20, PageName());
+    if (ctx.eax != 2 && ctx.eax != 3) return false;
+    W32(ctx.edi + 0x20, PageName(ctx.eax == 3));
     return true;
 }
 

@@ -479,3 +479,48 @@ call = "SwatPauseAskMatch"
 [[hook]]
 at = 0x900F2               # answered with YES, eax = the row
 call = "SwatPauseYesSplit"
+
+# the cheats as switches, src/game/cheats.cpp
+[[hook]]
+at = 0x8D8AA                # a code of the pause menu's Options is complete, ecx = which
+call = "SwatPauseCode"
+on_true = 0x8D8B1
+
+[[hook]]
+at = 0xC39C6                # a code of the main menu is complete, esi = its byte
+call = "SwatMenuCode"
+on_true = 0xC39C9
+
+[[hook]]
+at = 0x5774D                # a player is hit, al = not to be harmed
+call = "SwatPlayerSafe"
+
+[[hook]]
+at = 0x5E5D1                # a player is killed outright, al = not to be harmed
+call = "SwatPlayerSafe"
+
+[[hook]]
+at = 0x6C4A2                # a weapon's update, eax = the weapon
+call = "SwatWeaponUpdate"
+
+[[hook]]
+at = 0xCCC04                # the career page: are there upgrade points
+call = "SwatPointsAny"
+on_true = 0xCCC14
+
+[[hook]]
+at = 0xDFDCF                # the weapons page, ecx = the points left
+call = "SwatPointsShown"
+
+[[hook]]
+at = 0xE1478                # an upgrade picked, cx = the points left
+call = "SwatPointsToBuy"
+
+[[hook]]
+at = 0xE1523                # its price goes on the points spent
+call = "SwatPointsSpend"
+on_true = 0xE152A
+
+[[hook]]
+at = 0xE15CE                # is there an upgrade to buy, di = the points left
+call = "SwatPointsEnough"

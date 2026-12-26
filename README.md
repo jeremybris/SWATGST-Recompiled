@@ -13,7 +13,15 @@ An unofficial native PC port of the original Xbox version of SWAT: Global Strike
 - Run `SWATGST.exe`. The disc holds two programs, and each starts the other when the game asks for it: `SWATGST_Videos.exe` plays the videos.
 - The legal screen, logos and intro video are skipped, also the intro that the title screen starts after 30 seconds without input. To have them back, turn off **SKIP INTRO VIDEOS** in the settings (`skip_intro` in `settings.toml`) and start `SWATGST_Videos.exe`, as the console does. Videos the game asks for by name still play.
 - **RECOMP** in the game's Options, in the main menu and in the pause menu, has the port's settings: monitor, display mode, resolution, widescreen, renderer (Direct3D 12, Direct3D 11, Vulkan), antialiasing, filtering, sound, mouse, 60 fps, skipping the intro videos. The first row, PAGE, goes through its four pages. Changes apply at once and are saved; Y puts back what was set when the page opened.
-- F10 opens the same settings in a panel, at any time.
+- **CHEATS**, the row below it in both menus, switches the game's cheats on and off. All are off by default, take effect at once and are saved (`cheat_...` in `settings.toml`):
+  - **INVINCIBILITY**: you take no damage. Your team still does.
+  - **INFINITE AMMO**: the magazine is always full.
+  - **AUTOMATIC FIRE**: the tranquilizer gun, the shotgun and the sniper rifle fire while the trigger is held, with larger magazines.
+  - **UNLOCK ALL MISSIONS**: every mission can be picked in SELECT MISSION.
+  - **UNLOCK ACTION MOVIES**: the three action movies in EXTRAS.
+  - **EXTRA UPGRADE POINTS**: always at least 10 points for weapon upgrades, and what you buy costs none of the points you earned.
+- The original button codes still work; entering one turns its switch on.
+- F10 opens the same settings, cheats included, in a panel, at any time.
 - **QUIT TO DESKTOP** is the last row of GAME SELECT and of the pause menu. It asks first. Progress since the last save is lost, as with the window's close button.
 
 The game starts borderless, filling the screen. The mouse cursor is hidden over it in borderless and fullscreen, except while the F10 panel is open, where it shows as the mouse moves. In a window it shows in menus and is hidden in play.
@@ -60,7 +68,7 @@ The keyboard is player 1's controller. Cooperative and Deathmatch open in the me
 
 The original waits for two screen refreshes per frame, 30 fps. **60 FPS** in the settings (`frame_rate_60` in `settings.toml`) makes it one. It is off by default: walking, turning and firing came out the same at both rates, but scripted scenes and physics were not compared. The title screen's 30 second wait counts frames, so it is 15 seconds at 60 fps; other such counts may exist.
 
-## Status (24 December 2026)
+## Status (26 December 2026)
 
 Checked with scripted input, by pictures of the game's own frames, on Direct3D 12 unless noted:
 
@@ -69,6 +77,7 @@ Checked with scripted input, by pictures of the game's own frames, on Direct3D 1
 - All 29 campaign levels start and draw, with walking and shooting for a few seconds each.
 - Cooperative and Deathmatch with two controllers, one map each. Deathmatch on all three renderers.
 - The Recomp page in the main menu and in the pause menu, alone, in Cooperative (opened by player 2) and in Deathmatch: resolution, windowed and borderless, widescreen, renderer, MSAA, mouse sensitivity, putting the settings back, and playing on afterwards.
+- The Cheats page in the main menu, in the pause menu and in Deathmatch. Each cheat on and off: health, magazines and shot times read from the running game, and pictures of SELECT MISSION, EXTRAS with one action movie played, and a weapon upgrade bought. The button codes.
 - QUIT TO DESKTOP from GAME SELECT and from the pause menus of a mission (with and without a restart point), of Cooperative and of Deathmatch.
 - Leaving a mission, a Cooperative mission and a Deathmatch for the menus and starting another, on all three renderers between them. RESTART MISSION.
 - Night vision, crouch, grenades, reload, changing weapons, mouse look.
@@ -80,6 +89,7 @@ On Linux, with a software Vulkan driver on a hidden X display (slow there, so no
 - Menus, a new profile and loading it, the first mission and leaving it, Cooperative and Deathmatch with two scripted controllers and leaving them.
 - All 29 campaign levels start and draw, with a few steps walked in each (16-03 is a closing scene, skipped to its end).
 - The logos and videos, skipping them, and the way from them into the game. QUIT TO DESKTOP from GAME SELECT.
+- The Cheats page in the main menu and in the pause menu, with infinite ammo on and off. The other cheats were tried on Windows only.
 - The F10 panel, the Recomp page, keyboard and mouse look, a controller plugged in while the game runs (a virtual one).
 - Borderless filling the screen under a window manager on X11, and on Wayland as far as a level's PRESS START screen.
 
@@ -95,6 +105,7 @@ Known:
 - Split screen can show a thin bright line at the right edge of a view.
 - Script threads run on Windows fibers, and on Linux on `ucontext` stacks of their own (`src/game/host_fiber.cpp`).
 - The Recomp page and the change of widescreen while the game runs are in `src/game/recomp_menu.cpp`, drawn with the game's own menu functions.
+- The cheats are in `src/game/cheats.cpp`. The game's own codes set bytes that only a restart clears, so there each cheat also puts back what it changed when it is switched off.
 - The pause menus' QUIT TO DESKTOP is the row the game kept for a debug page and never showed (`src/game/recomp_menu.cpp`, hooks at the end of `config/game.toml`).
 
 ## Building
@@ -115,6 +126,7 @@ Install clang, lld, cmake (3.25 or newer), ninja, git and the development packag
 - `tools/linux-test.sh <name> <seconds,...> [input script]` runs the Linux build on a hidden X display and pictures its window. See the notes at its top.
 - `tools/levels.sh <seconds> <level>...` starts several levels side by side.
 - `tools/measure.sh` and `tools/frametimes.py` give frame times and sound level. Do not picture frames while measuring: a frame capture stalls the game.
+- `tools/player.py <slot> <level> <script> <seconds> [setting=value,...]` plays a copy with a script and prints the player's health and weapons as they change.
 - `tools/cursor.ps1` starts a copy and reports the window, the focus and whether the mouse cursor shows. See the notes at its top.
 - Input scripts: lines of `<from> <to> <NAME>`, see `src/common/pad_input.cpp`. `2:` before a name is the second controller.
 - `SWAT_LEVEL=2-01` in the environment starts in that level, `SWAT_ANY_LEVEL=1` lists every level in mission select, `SWAT_TRACE_LOOK=1` logs the player's place and the mouse.

@@ -49,7 +49,8 @@ SETTINGS
 
 RECOMP in the game's Options has the port's settings: display mode, resolution, widescreen,
 antialiasing, sound, mouse, 60 fps, skipping the intro videos. F10 opens the same settings at any
-time. QUIT TO DESKTOP is the last row of the main menu and of the pause menu. This build always
+time. CHEATS, the row below RECOMP, switches the game's cheats on and off; all are off by default.
+QUIT TO DESKTOP is the last row of the main menu and of the pause menu. This build always
 draws with Vulkan.
 
 
