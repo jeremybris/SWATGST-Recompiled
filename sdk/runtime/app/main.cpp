@@ -572,6 +572,7 @@ void Pace() {
     static clock::time_point next = clock::now();
     uint32_t cap = Get().fps_cap;
     if (cap == kFpsCapRefresh) cap = RefreshRate();
+    if (cap == kFpsCapOriginal) cap = 60;  // local change (SWAT port): the game waits by itself, a second clock would beat with it
     auto now = clock::now();
     if (!cap) {
         next = now;

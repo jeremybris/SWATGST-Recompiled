@@ -405,6 +405,11 @@ at = 0x1217BE              # mov eax,[device+8] after the end command
 call = "SwatDrawPushed"
 
 [[hook]]
+at = 0xF7530               # after a pass over the scene: a fence, and a wait until the GPU is at it. The host copies what it
+call = "SwatPassEnd"       # draws from, so the wait would only make the game stand still for each frame's drawing
+on_true = 0xF753E
+
+[[hook]]
 at = 0x16A43B              # the script thread's destructor, esi = the thread: src/game/script_threads.cpp lets its fiber go
 call = "SwatScriptThreadGone"
 
@@ -413,8 +418,82 @@ at = 0x641C5               # the player's look, turn rate in xmm0 and tilt rate 
 call = "SwatMouseLook"
 
 [[hook]]
-at = 0x10200E              # present, before the wait for [esi+18] vertical blanks: the 60 fps option
+at = 0x10200E              # present, before the wait for [esi+18] vertical blanks: the frame rate
 call = "SwatFrameWait"
+on_true = 0x102048
+
+# what the game counts in frames, for frame rates above its 30: src/game/hooks.cpp
+[[hook]]
+at = 0x160752              # a message for something not loaded yet, given up after 30 frames
+call = "SwatFrameCount"
+on_true = 0x16075A
+
+[[hook]]
+at = 0x16084C              # the same in the second list
+call = "SwatFrameCount"
+on_true = 0x160854
+
+[[hook]]
+at = 0x3A92A               # an enemy falls once it has gone down fast for 20 frames
+call = "SwatFrameCount"
+on_true = 0x3A92B
+
+[[hook]]
+at = 0x5DCA9               # and a player
+call = "SwatFrameCount"
+on_true = 0x5DCAA
+
+[[hook]]
+at = 0x40460               # a character's body about to clear what it noted for the deciding, which has not run yet
+call = "SwatKeepNotes"
+
+[[hook]]
+at = 0x438B8               # and that of another kind of character
+call = "SwatKeepNotes"
+
+[[hook]]
+at = 0x386B1               # an aim that sweeps, xmm0 = the time since the last update
+call = "SwatAimSweep"
+on_true = 0x38751
+
+[[hook]]
+at = 0x1644BA              # which part of the body to look for, from the frame's number in eax
+call = "SwatFrameNumber"
+
+[[hook]]
+at = 0x83EE3
+call = "SwatFadeUp"
+on_true = 0x83EEB
+
+[[hook]]
+at = 0x83F0E
+call = "SwatFadeDown"
+on_true = 0x83F16
+
+[[hook]]
+at = 0x83FF9
+call = "SwatGlowUp"
+on_true = 0x84001
+
+[[hook]]
+at = 0x84012
+call = "SwatGlowDown"
+on_true = 0x8401A
+
+[[hook]]
+at = 0xB082A
+call = "SwatFasterEachFrame"
+on_true = 0xB0832
+
+[[hook]]
+at = 0xB0851
+call = "SwatSlowerEachFrame"
+on_true = 0xB0859
+
+[[hook]]
+at = 0x9E776
+call = "SwatShardSpin"
+on_true = 0x9E77E
 
 # the Recomp page in the Options menus, src/game/recomp_menu.cpp
 [[hook]]
@@ -529,3 +608,37 @@ call = "SwatPointsEnough"
 [[hook]]
 at = 0x100422               # a loaded material's pixel shader is new, esi = its definition
 call = "SwatPixelShader"
+
+[[hook]]
+at = 0x10A63F               # 0x10A540, the frames since each shadow map was used, by which the oldest goes to another
+call = "SwatFrameCount"
+on_true = 0x10A680
+
+[[hook]]
+at = 0x10B836               # 0x10B7F0, the light on the player where a shadow map holds them (edi)
+call = "SwatNoShadowMap"
+on_true = 0x10B9A9
+
+[[hook]]
+at = 0x165814               # 0x165720, xmm3 = how far a body on the ground moved, squared: below 1 it is put back
+call = "SwatMovedEnough"
+
+[[hook]]
+at = 0x415B8               # 0x411B0, a wait of 20 frames
+call = "SwatFrameCount"
+on_true = 0x4163A
+
+# 0x211D60, a teammate's walk: given up after five frames that got it on slowly. Looked at 30 times a second
+[[hook]]
+at = 0x211EBC
+call = "SwatWalkUnseen"
+on_true = 0x212073
+
+[[hook]]
+at = 0x211F50               # the way since the last look by [esp+0x10], the time
+call = "SwatWalkTime"
+
+[[hook]]
+at = 0x1F33ED               # 0x1F3200, a count up to 10 and down again, one a frame
+call = "SwatFrameCount"
+on_true = 0x1F3417

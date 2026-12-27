@@ -12,7 +12,7 @@ An unofficial native PC port of the original Xbox version of SWAT: Global Strike
 - Put your disc image (`.iso`), or the extracted files with `default.xbe` and `swat.xbe`, in the `assets` folder beside the exe.
 - Run `SWATGST.exe`. The disc holds two programs, and each starts the other when the game asks for it: `SWATGST_Videos.exe` plays the videos.
 - The legal screen, logos and intro video are skipped, also the intro that the title screen starts after 30 seconds without input. To have them back, turn off **SKIP INTRO VIDEOS** in the settings (`skip_intro` in `settings.toml`) and start `SWATGST_Videos.exe`, as the console does. Videos the game asks for by name still play.
-- **RECOMP** in the game's Options, in the main menu and in the pause menu, has the port's settings: monitor, display mode, resolution, widescreen, renderer (Direct3D 12, Direct3D 11, Vulkan), antialiasing, filtering, sound, mouse, 60 fps, skipping the intro videos. The first row, PAGE, goes through its four pages. Changes apply at once and are saved; Y puts back what was set when the page opened.
+- **RECOMP** in the game's Options, in the main menu and in the pause menu, has the port's settings: monitor, display mode, resolution, widescreen, renderer (Direct3D 12, Direct3D 11, Vulkan), antialiasing, filtering, sound, mouse, frame rate, skipping the intro videos. The first row, PAGE, goes through its four pages. Changes apply at once and are saved; Y puts back what was set when the page opened.
 - **CHEATS**, the row below it in both menus, switches the game's cheats on and off. All are off by default, take effect at once and are saved (`cheat_...` in `settings.toml`):
   - **INVINCIBILITY**: you take no damage. Your team still does.
   - **INFINITE AMMO**: the magazine is always full.
@@ -64,9 +64,13 @@ The Linux build is the same game from the same sources: `SWATGST` and `SWATGST_V
 
 The keyboard is player 1's controller. Cooperative and Deathmatch open in the menu once a second controller is there.
 
-### 60 fps
+### Frame rate
 
-The original waits for two screen refreshes per frame, 30 fps. **60 FPS** in the settings (`frame_rate_60` in `settings.toml`) makes it one. It is off by default: walking, turning and firing came out the same at both rates, but scripted scenes and physics were not compared. The title screen's 30 second wait counts frames, so it is 15 seconds at 60 fps; other such counts may exist.
+The original runs at 30 fps, and so does the port until **FRAME RATE** in the settings (`fps_cap` in `settings.toml`) says otherwise: 30, 60, 120, 144, the monitor's rate or no limit. Menus and loading screens stay at 30, because the game counts their frames. Above 30, what counts frames in play (the enemies' decisions, when a teammate gives up a walk, night vision's fade, spinning debris and the like) still goes 30 times a second, and so does the whole game for the first second of a level, in which it puts its characters in place.
+
+Above 30 the port also does without the game's test for hidden objects, for which it would wait for the GPU in every frame. They are drawn and end up behind what hides them.
+
+At any rate, how well enemies see and hit you no longer depends on the shadows cast on you, only on the light: the port does not copy the shadow maps back to the game, which took that for complete darkness and made enemies miss on purpose.
 
 ## Status (27 December 2026)
 
@@ -81,7 +85,7 @@ Checked with scripted input, by pictures of the game's own frames, on Direct3D 1
 - QUIT TO DESKTOP from GAME SELECT and from the pause menus of a mission (with and without a restart point), of Cooperative and of Deathmatch.
 - Leaving a mission, a Cooperative mission and a Deathmatch for the menus and starting another, on all three renderers between them. RESTART MISSION.
 - Night vision, crouch, grenades, reload, changing weapons, mouse look.
-- A steady 30 fps in play, and 60 with the option. Sound plays in the menus and in play, by Windows' volume meter: nobody has listened to it.
+- A steady 30 fps in play. Set to 144, at 1920x1200 with HDR on a laptop with Intel Arc B390 graphics, the first mission ran at 144 and another at 122 to 144. All 29 levels start and play at that setting. Walking, turning, firing and reloading took the same time at 30, 60 and 144, and enemies hit the player about as often at 30 and 144 (6.9 and 7.3 times a fight in twelve fights each in one level, 2.2 and 2.8 in six each in another). Scripted scenes and physics were not compared. Sound plays in the menus and in play, by Windows' volume meter: nobody has listened to it.
 - The first play with an empty shader cache: four missions, for 45 seconds each on routes made at random, without a frame held back for a shader on Direct3D 12, and the first mission likewise on Vulkan, Direct3D 11 and with 4x MSAA. Version 0.1.2 held back 9 to 23 times in the same runs. The start of a Cooperative mission still did once, for 60 ms.
 
 On Linux, with a software Vulkan driver on a hidden X display (slow there, so nothing is known of its speed):

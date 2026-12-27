@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <string>
 
+#include <toml++/toml.hpp>
+
 #include "app/app.h"
 #include "app/panel.h"
 #include "common/cheats.h"
@@ -12,8 +14,6 @@ void SwatPadInput(int port, input::Pad& pad);  // pad_input.cpp: keyboard and sc
 static bool Message(void* hwnd, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* result) {
     return app::panel::Message(hwnd, msg, wp, lp, result) || mouse::Message(msg, lp, result);
 }
-
-bool g_swat_60fps = false;  // settings.toml: frame_rate_60, read by SwatFrameWait in src/game/hooks.cpp
 
 bool g_swat_skip_intro = true;  // settings.toml: skip_intro, read by the video program in src/videos/hooks.cpp
 
@@ -40,14 +40,12 @@ static void GameRows() {
         app::Save();
     }
     FlagRow("INVERT MOUSE", mouse::invert_y);
-    FlagRow("60 FPS (ORIGINAL IS 30)", g_swat_60fps);
     FlagRow("SKIP INTRO VIDEOS", g_swat_skip_intro);
 }
 
 static void RestoreGameRows() {
     mouse::sensitivity = 100;
     mouse::invert_y = false;
-    g_swat_60fps = false;
     g_swat_skip_intro = true;
 }
 
@@ -60,6 +58,13 @@ static void CheatRows() {
     FlagRow("UNLOCK ALL MISSIONS", cheats::all_missions);
     FlagRow("UNLOCK ACTION MOVIES", cheats::action_movies);
     FlagRow("EXTRA UPGRADE POINTS", cheats::upgrade_points);
+}
+
+// Until 0.1.3 the game ran at 30 whatever fps_cap said, unless frame_rate_60 was on. The key goes with the next save.
+static void LoadOld(const void* table) {
+    const toml::table& t = *static_cast<const toml::table*>(table);
+    uint32_t& cap = app::Get().fps_cap;
+    if (!t["frame_rate_60"].value_or(true) && cap == 60) cap = app::kFpsCapOriginal;  // 60 was the default
 }
 
 static void Init() {
@@ -81,12 +86,12 @@ const app::GameInfo app::kGame = {
     // each recompiled xbe and its exe, for title launches
     .images = {{"swat.xbe", "SWATGST"}, {"default.xbe", "SWATGST_Videos"}},
     .options = {{"mouse_sensitivity", nullptr, &mouse::sensitivity}, {"mouse_invert_y", &mouse::invert_y, nullptr},
-                {"frame_rate_60", &g_swat_60fps, nullptr}, {"skip_intro", &g_swat_skip_intro, nullptr},
+                {"skip_intro", &g_swat_skip_intro, nullptr},
                 {"widescreen", nullptr, &app::g_widescreen},
                 {"cheat_invincible", &cheats::invincible, nullptr}, {"cheat_infinite_ammo", &cheats::infinite_ammo, nullptr},
                 {"cheat_automatic_fire", &cheats::automatic_fire, nullptr}, {"cheat_all_missions", &cheats::all_missions, nullptr},
                 {"cheat_action_movies", &cheats::action_movies, nullptr}, {"cheat_upgrade_points", &cheats::upgrade_points, nullptr}},
-    .load = nullptr,
+    .load = LoadOld,
     .save = nullptr,
     .init = Init,
     .loaded = nullptr,

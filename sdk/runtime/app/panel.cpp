@@ -98,7 +98,7 @@ constexpr Row kRows[] = {
     {RowId::RenderResolution, "RENDER RESOLUTION"},
     {RowId::Vsync, "VERTICAL SYNC"},
     {RowId::HdrOutput, "HDR OUTPUT"},
-    {RowId::MaxFps, "MAX FRAME RATE"},
+    {RowId::MaxFps, "FRAME RATE"},
     {RowId::ColourBlind, "COLOUR BLIND MODE"},
     {RowId::Heading, "GRAPHICS"},
     {RowId::Renderer, "RENDERER"},
@@ -306,6 +306,7 @@ void Step(RowId id, int step, Settings& s) {
 
 std::string FpsCapText(uint32_t cap) {
     if (cap == kFpsCapRefresh) return "REFRESH RATE";
+    if (cap == kFpsCapOriginal) return "30 (ORIGINAL)";  // local change (SWAT port)
     return cap ? std::to_string(cap) : "UNLIMITED";
 }
 

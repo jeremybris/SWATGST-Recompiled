@@ -10,5 +10,5 @@ done
 wait
 for l in "$@"; do
   g=analysis/lv_$l.log
-  printf '%-6s %s %s\n' "$l" "$(grep -q 'not running\|no frame' "analysis/lv_$l.out" && grep -m1 'not running\|no frame' "analysis/lv_$l.out" || echo ok)" "$(grep -m1 -A1 'exception C' "$g" | cut -c13-120 | tr '\n' ' ')"
+  printf '%-6s %s %s\n' "$l" "$(grep -q 'not running\|no frame\|already running' "analysis/lv_$l.out" && grep -m1 'not running\|no frame\|already running' "analysis/lv_$l.out" || echo ok)" "$(grep -m1 -A1 'exception C' "$g" | cut -c13-120 | tr '\n' ' ')"
 done

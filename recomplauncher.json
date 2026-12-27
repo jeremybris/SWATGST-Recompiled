@@ -254,12 +254,12 @@
     },
     {
       "id": "fps_cap",
-      "label": "Max frame rate",
+      "label": "Frame rate",
       "group": "Display",
-      "help": "A limit for the picture. The game itself runs at 30, or at 60 with its own setting.",
+      "help": "The original game runs at 30.",
       "choices": [
         {
-          "label": "30",
+          "label": "30 (original)",
           "set": {
             "fps_cap": "30"
           }
@@ -296,7 +296,7 @@
         }
       ],
       "defaults": {
-        "fps_cap": "60"
+        "fps_cap": "30"
       }
     },
     {
@@ -493,29 +493,6 @@
       ],
       "defaults": {
         "skip_intro": "true"
-      }
-    },
-    {
-      "id": "frame_rate_60",
-      "label": "60 fps",
-      "group": "Game",
-      "help": "The original runs at 30. Scripted scenes and physics are not checked at 60.",
-      "choices": [
-        {
-          "label": "On",
-          "set": {
-            "frame_rate_60": "true"
-          }
-        },
-        {
-          "label": "Off",
-          "set": {
-            "frame_rate_60": "false"
-          }
-        }
-      ],
-      "defaults": {
-        "frame_rate_60": "false"
       }
     },
     {
