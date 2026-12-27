@@ -68,7 +68,7 @@ The keyboard is player 1's controller. Cooperative and Deathmatch open in the me
 
 The original waits for two screen refreshes per frame, 30 fps. **60 FPS** in the settings (`frame_rate_60` in `settings.toml`) makes it one. It is off by default: walking, turning and firing came out the same at both rates, but scripted scenes and physics were not compared. The title screen's 30 second wait counts frames, so it is 15 seconds at 60 fps; other such counts may exist.
 
-## Status (26 December 2026)
+## Status (27 December 2026)
 
 Checked with scripted input, by pictures of the game's own frames, on Direct3D 12 unless noted:
 
@@ -82,6 +82,7 @@ Checked with scripted input, by pictures of the game's own frames, on Direct3D 1
 - Leaving a mission, a Cooperative mission and a Deathmatch for the menus and starting another, on all three renderers between them. RESTART MISSION.
 - Night vision, crouch, grenades, reload, changing weapons, mouse look.
 - A steady 30 fps in play, and 60 with the option. Sound plays in the menus and in play, by Windows' volume meter: nobody has listened to it.
+- The first play with an empty shader cache: four missions, for 45 seconds each on routes made at random, without a frame held back for a shader on Direct3D 12, and the first mission likewise on Vulkan, Direct3D 11 and with 4x MSAA. Version 0.1.2 held back 9 to 23 times in the same runs. The start of a Cooperative mission still did once, for 60 ms.
 
 On Linux, with a software Vulkan driver on a hidden X display (slow there, so nothing is known of its speed):
 
@@ -107,6 +108,7 @@ Known:
 - The Recomp page and the change of widescreen while the game runs are in `src/game/recomp_menu.cpp`, drawn with the game's own menu functions.
 - The cheats are in `src/game/cheats.cpp`. The game's own codes set bytes that only a restart clears, so there each cheat also puts back what it changed when it is switched off.
 - The pause menus' QUIT TO DESKTOP is the row the game kept for a debug page and never showed (`src/game/recomp_menu.cpp`, hooks at the end of `config/game.toml`).
+- Shaders are made on the player's PC. So that they need not be made in the middle of play, `src/game/shader_list.inc` lists the 519 kinds of draw seen in all missions and in the menus, as settings and hashes without any of the game's shaders, and they are built in the background while the game starts (`sdk/runtime/gpu/shader_list.h`). A kind of draw that is not in the list can still cost a short stop the first time.
 
 ## Building
 
@@ -126,6 +128,8 @@ Install clang, lld, cmake (3.25 or newer), ninja, git and the development packag
 - `tools/linux-test.sh <name> <seconds,...> [input script]` runs the Linux build on a hidden X display and pictures its window. See the notes at its top.
 - `tools/levels.sh <seconds> <level>...` starts several levels side by side.
 - `tools/measure.sh` and `tools/frametimes.py` give frame times and sound level. Do not picture frames while measuring: a frame capture stalls the game.
+- `tools/stutters.py <log>...` lists the stops and late frames of runs made with `XBE_PERF=1`. Delete the copy's `shadercache` first to see what a new player sees.
+- `tools/shader_list.sh` records kinds of draw for the shader list. See the notes at its top.
 - `tools/player.py <slot> <level> <script> <seconds> [setting=value,...]` plays a copy with a script and prints the player's health and weapons as they change.
 - `tools/cursor.ps1` starts a copy and reports the window, the focus and whether the mouse cursor shows. See the notes at its top.
 - Input scripts: lines of `<from> <to> <NAME>`, see `src/common/pad_input.cpp`. `2:` before a name is the second controller.

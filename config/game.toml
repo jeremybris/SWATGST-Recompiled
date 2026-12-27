@@ -524,3 +524,8 @@ on_true = 0xE152A
 [[hook]]
 at = 0xE15CE                # is there an upgrade to buy, di = the points left
 call = "SwatPointsEnough"
+
+# the shaders the game will draw with, src/game/shader_list.cpp
+[[hook]]
+at = 0x100422               # a loaded material's pixel shader is new, esi = its definition
+call = "SwatPixelShader"

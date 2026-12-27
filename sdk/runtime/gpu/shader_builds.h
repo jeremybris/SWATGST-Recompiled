@@ -27,8 +27,27 @@ namespace gpu {
 // longest a frame missing draws keeps the last whole frame on screen
 constexpr auto kHoldMax = std::chrono::milliseconds(200);
 
-// runs job on a build thread
-void PostBuild(std::function<void()> job);
+// local change (SWAT port): how long a frame's draws may wait for new shaders in all before the frame is given up, which
+// shows as a stutter twice as long as a frame. A frame of 30 a second has this much time over, and most builds need less
+class BuildWait {
+public:
+    void NewFrame() { left_ = kFrame; }
+    template <class Wait>  // bool(deadline): true when it is there
+    bool operator()(Wait wait) {
+        auto start = std::chrono::steady_clock::now();
+        if (left_ <= left_.zero()) return false;
+        bool there = wait(start + left_);
+        left_ -= std::chrono::steady_clock::now() - start;
+        return there;
+    }
+
+private:
+    static constexpr std::chrono::nanoseconds kFrame = std::chrono::milliseconds(15);
+    std::chrono::nanoseconds left_ = kFrame;
+};
+
+// runs job on a build thread; first: before the jobs that wait, as a draw waits for it
+void PostBuild(std::function<void()> job, bool first = false);
 // drops the jobs not started and waits for the running ones, before the renderer they reach goes
 void DropBuilds();
 
@@ -46,6 +65,7 @@ public:
     ID3DBlob* Code(uint64_t hash);  // null when it does not compile, the errors logged once
     void Both(uint64_t first, uint64_t second, ID3DBlob*& a, ID3DBlob*& b);  // Code of two, side by side
     bool Ready(uint64_t hash);      // Code returns at once
+    bool ReadyBy(uint64_t hash, std::chrono::steady_clock::time_point deadline);  // waits for it, a build thread has it
     bool Stored(uint64_t hash);     // Ready, from an earlier run when this one has not registered it
 
 private:

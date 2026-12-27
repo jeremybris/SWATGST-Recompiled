@@ -26,15 +26,21 @@
 #include "gpu/backend.h"
 #include "gpu/capture.h"
 #include "gpu/render_hooks.h"
+#include "gpu/shader_list.h"
 #include "gpu/shaders.h"
 #include "gpu/simple_dirty.h"
 #include "gpu/texture.h"
 #include "gpu/vertex.h"
+#include "xbe/xbe.h"
 #include "xdk/d3d8.h"
 #include "xdk/hle.h"
 #include "xdk/layout.h"
 
 using namespace kernel;
+
+namespace kernel {
+extern const xbe::Image* g_image;  // kernel/boot.cpp
+}
 
 namespace dispatch {
 bool InCode(uint32_t va);  // cpu/dispatch.cpp
@@ -1483,6 +1489,7 @@ HLE_STDCALL(D3DDevice_CreateVertexShader, 4) {
         for (uint32_t i = 0; i < n * 4; i++) vs->program.push_back(R32(func + 4 + i * 4));
     }
     gpu::ParseDeclaration(*vs);
+    gpu::shader_list::AddProgram(vs->program);  // local change (SWAT port)
     // guest object fields titles read: they size their program slots from the instruction count
     constexpr uint32_t kObjectRefs = 0x0;
     constexpr uint32_t kObjectInstructions = 0x8;
@@ -1822,6 +1829,14 @@ HLE_STDCALL(D3DDevice_SetPixelShader, 1) {
             ps = std::make_shared<gpu::PixelShader>();
             ps->handle = a[0];
             std::memcpy(ps->def, def, sizeof(ps->def));
+            // local change (SWAT port): the first one is set once the title has made those it keeps
+            static const bool searched = [] {
+                gpu::shader_list::FindDefinitions(HostPtr(kernel::g_image->base), kernel::g_image->image_size);
+                return true;
+            }();
+            (void)searched;
+            gpu::shader_list::AddDefinition(ps->def);
+            LOG_FIRST(256, "d3d: pixel shader %08X, definition at %08X", a[0], R32(a[0] + XDK_PixelShader_Definition));
         }
         g_state.ps = ps;
     } else {

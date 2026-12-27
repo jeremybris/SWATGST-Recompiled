@@ -36,6 +36,7 @@
 #include "gpu/capture.h"
 #include "gpu/render_hooks.h"
 #include "gpu/shader_builds.h"
+#include "gpu/shader_list.h"
 #include "gpu/texturedumper.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
@@ -483,6 +484,9 @@ private:
     std::unordered_map<uint64_t, Program> programs_;  // by shaders, vertex layout and points
     // async shaders: a draw whose shaders are on the build threads is skipped until they are back
     std::unordered_set<uint64_t> building_;  // by programs_' key
+    size_t listed_ = 0;                      // of shader_list's entries, those posted
+    void PostListedShaders();
+    BuildWait build_wait_;
     bool unfinished_ = false;                // this frame skipped a draw
     std::chrono::steady_clock::time_point shown_t_{};  // the last frame shown
     std::unordered_map<uint64_t, States> states_;     // by StateKey
@@ -1560,6 +1564,19 @@ void D3D11Backend::BuildPipelineKey(const State& s, const Assembled& a, uint64_t
     KeyRasterizer(s, a, k);
 }
 
+// local change (SWAT port): the title's shader list, once what they are made from is known
+void D3D11Backend::PostListedShaders() {
+    if (!app::Get().async_shaders || listed_ == shader_list::Known()) return;
+    std::vector<shader_list::Entry> entries = shader_list::KnownFrom(listed_);
+    listed_ += entries.size();
+    for (const shader_list::Entry& e : entries) {
+        PostBuild([this, e] {
+            shaders_.Code(shaders_.Register(shader_list::EntryVertexHlsl(e), "main", "vs_5_0"));
+            shaders_.Code(shaders_.Register(shader_list::EntryPixelHlsl(e), "main", "ps_5_0"));
+        });
+    }
+}
+
 // the program for the key's shaders, vertex layout and points, made once; null while the build threads compile it
 const Program* D3D11Backend::EnsureProgram(const PsoKey& k, bool wait) {
     bool points = k.topo == uint32_t(Topology::Points);
@@ -1569,13 +1586,14 @@ const Program* D3D11Backend::EnsureProgram(const PsoKey& k, bool wait) {
     if (it != programs_.end()) return &it->second;
     bool async = app::Get().async_shaders && !wait && !cap_.file;
     if (async && (!shaders_.Ready(k.vs) || !shaders_.Ready(k.ps))) {
-        unfinished_ = true;
-        if (!building_.insert(key).second) return nullptr;
-        PostBuild([this, vh = k.vs, ph = k.ps] {
+        if (building_.insert(key).second) PostBuild([this, vh = k.vs, ph = k.ps] {
             shaders_.Code(vh);
             shaders_.Code(ph);
-        });
-        return nullptr;
+        }, true);  // before those that only may be drawn
+        if (!build_wait_([&](auto deadline) { return shaders_.ReadyBy(k.vs, deadline) && shaders_.ReadyBy(k.ps, deadline); })) {
+            unfinished_ = true;
+            return nullptr;
+        }
     }
     PerfScope perf_compile{g_perf.compile};
     g_perf.psos++;
@@ -1895,6 +1913,7 @@ void D3D11Backend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t 
     BuildPipelineKey(s, a, sh.vh, sh.ph, k);
     k.sprite = sh.sprite;
     uint32_t stencil_ref = SimpleState(s, kMStencilRef) & 0xFF;
+    if (shader_list::Recording()) shader_list::Record(s, a, sh, pk, k);  // local change (SWAT port)
     if (hooks_) hooks_->Pipeline(s, k, stencil_ref);
     // a quad is a picture or a pass over the screen: left out it shows what lies under it, so it waits
     if (!BindProgram(k, count <= kQuadVertices)) return skip("shader failed");
@@ -2425,6 +2444,8 @@ void D3D11Backend::Present(const Surface& front) {
     } else if (g_capture.exchange(false) && CaptureOn()) {
         StartCapture(cap_);
     }
+    PostListedShaders();
+    build_wait_.NewFrame();
     hdr_ = hdr_watch_.Update();
     ResizeSwap();
     bool fresh = !FindTarget(front, false);
