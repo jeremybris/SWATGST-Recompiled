@@ -497,10 +497,19 @@ std::string UnflipSigns(const TexInfo& t, int i) {
     return F("t%d = unflip(t%d, float4(%u, %u, %u, %u));\n", i, i, sign >> 1 & 1, sign >> 2 & 1, sign >> 3 & 1, sign & 1);
 }
 
+// local change (SWAT port): the combiners take a signed channel as -1 to 1, while the texture stages above read its bytes.
+// Left as bytes, a direction just below zero became 1: hard edges where a normal or a light's direction changes sign
+std::string SignedChannels(const TexInfo& t, int i) {
+    uint32_t sign = t.flags / kTexSign;
+    if (!sign) return {};
+    return F("t%d = signedbytes(t%d, float4(%u, %u, %u, %u));\n", i, i, sign >> 1 & 1, sign >> 2 & 1, sign >> 3 & 1, sign & 1);
+}
+
 const char* kPsSbyte = R"(
 // unorm to byte b, less lo under 128 or hi from 128, over d
 float3 sbyte(float3 u, float lo, float hi, float d) { float3 b = u * 255; return (b - (b >= 128 ? hi : lo)) / d; }
 float4 unflip(float4 u, float4 sign) { float4 b = u * 255; return (b + sign * (b >= 128 ? -128 : 128)) / 255; }
+float4 signedbytes(float4 u, float4 sign) { float4 b = u * 255; return lerp(u, max((b >= 128 ? b - 256 : b) / 127, -1), sign); }
 // the texel's high word (alpha, red) and low word (green, blue) over 0..1, then 1
 float3 hilo(float4 t) { float4 b = round(t * 255); return float3(b.a * 256 + b.r, b.g * 256 + b.b, 65535) / 65535; }
 )";
@@ -1073,6 +1082,9 @@ std::string PixelHlsl(const PixelKey& k) {
         }
         for (int i = 0; i < 4; i++) {
             if (Fetches(k, i) && ((k.alphakill >> i) & 1)) body += F("if (t%d.a == 0) discard;\n", i);
+        }
+        for (int i = 0; i < 4; i++) {
+            if (Fetches(k, i)) body += SignedChannels(k.tex[i], i);
         }
         uint32_t mode0 = k.tex_modes & 0x1F;
         body += F("float4 r0 = float4(0, 0, 0, %s), r1 = 0;\n", mode0 ? "t0.a" : "1");
