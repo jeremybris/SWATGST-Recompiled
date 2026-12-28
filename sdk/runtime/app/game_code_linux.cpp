@@ -193,7 +193,7 @@ bool Current(const Target& target) {
 }
 
 // an image's xbe from the game in assets: the extracted file, else the mounted disc image
-bool ReadXbe(const GameFiles& game, const char* name, std::vector<uint8_t>& out) {
+bool LoadXbe(const GameFiles& game, const char* name, std::vector<uint8_t>& out) {
     if (std::string_view(name) == IMAGE_XBE) {
         out = game.xbe;
         return true;
@@ -205,6 +205,14 @@ bool ReadXbe(const GameFiles& game, const char* name, std::vector<uint8_t>& out)
     }
     const kernel::Disc* disc = kernel::MountedDisc();
     return disc && disc->Load(name, out);
+}
+
+// the same in the form the port is built from, whatever tool made the copy: the disc's programs build each other's code,
+// and each has to stamp it with the same xbe
+bool ReadXbe(const GameFiles& game, const char* name, std::vector<uint8_t>& out) {
+    if (!LoadXbe(game, name, out)) return false;
+    UndoDiscPatch(out);
+    return true;
 }
 
 std::vector<Target> StaleTargets(const GameFiles& game, std::vector<Image>& images) {
